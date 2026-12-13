@@ -1114,6 +1114,16 @@ html[data-motion=off] :is(.laser,.plan-scan,.shaft-light){display:none}
 @media(min-width:1121px) and (max-height:810px){
  .stage-kpi .kpi .spark{width:62%}
 }
+
+
+#access-dialog{border-color:#2f556c;border-radius:16px;background:radial-gradient(ellipse at 100% 0,#10364680,transparent 65%),#081726}
+#access-dialog h2{font-size:20px;margin:0 0 12px}
+#access-dialog .access-badge{padding:7px 12px;border-radius:8px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
+#access-dialog .access-grid{row-gap:14px;margin-block:18px}
+#access-dialog .code{background:#0a2639;overflow-wrap:anywhere}
+#access-dialog form[method=dialog]{display:flex;justify-content:flex-end;margin-top:14px}
+#access-dialog .sync-note{margin-bottom:0}
+@media(max-width:360px){.spot.s1 span{right:23px;bottom:calc(100% + 4px);padding-inline:4px}.spot.s1 span b{margin-left:3px}.spot.s2 span{left:23px;padding-inline:4px}.spot.s2 span b{margin-left:3px}}
 </style>
 <style>.ore{background-image:url("assets/ore.png")}</style></head>
 <body>
@@ -1247,7 +1257,7 @@ html[data-motion=off] :is(.laser,.plan-scan,.shaft-light){display:none}
         <label><input id="sync-auto" type="checkbox"> 上传 / 删除文件时自动推送到云端，进入仓库时自动拉取</label>
         <button id="copy-worker" class="btn" type="button">复制云端网关代码 (Cloudflare Worker)</button>
       </div>
-      <p class="sync-note">说明：约定接口 <code>GET / PUT &lt;网关地址&gt;?key=&lt;房间码&gt;</code>。跨设备使用时请分别配置相同的私有网关和房间码。仅在信任的网关上启用同步。</p>
+      <p class="sync-note">说明：约定接口 <code>GET / PUT &lt;网关地址&gt;?key=&lt;房间码&gt;</code>。跨设备使用时请分别配置相同的私有网关和房间码。仅在信任的网关上启用同步。下方样例网关未实现身份验证，请勿用于真实矿井数据或个人资料。</p>
       <pre class="worker-code" id="worker-snippet" hidden>// Cloudflare Worker 免费云端文件同步后端（绑定 KV 命名空间 REPO_KV 即可）
 export default {
   async fetch(request, env) {
@@ -2243,7 +2253,7 @@ function attachPortrait(slot){
   petCanvases.push(canvas);
   return canvas;
 }
-const petCanvases=[];const mobilePet=document.createElement('style');mobilePet.textContent='@media(max-width:760px){#mascot-dock:not([data-size=large]){--dock-width:74px;right:7px;bottom:5px}}';shadow.append(mobilePet);
+const petCanvases=[];const mobilePet=document.createElement('style');mobilePet.textContent='@media(max-width:760px){#mascot-dock:not([data-size=large]){--dock-width:74px;right:7px;bottom:5px}}@media(max-width:490px){#mascot-dock:not([data-size=large]){--dock-width:56px;right:2px;bottom:1px}}@media(max-width:350px){#mascot-dock:not([data-size=large]){--dock-width:47px}}';shadow.append(mobilePet);
 // 已安装桌宠的透明动作，内嵌后支持本地直接打开网页。
 const kuanghengClips={"adult":{"idle":"assets/kh-62db6e2a14c8.webm","projector":"assets/kh-1874c88446d0.webm","survey":"assets/kh-62a8b6986d21.webm","stretch":"assets/kh-2f6c7498760b.webm"},"chibi":{"idle":"assets/kh-0bb169425c43.webm","projector":"assets/kh-dc0659138d21.webm","survey":"assets/kh-62926cec4e64.webm","stretch":"assets/kh-e7996c4f4989.webm"}};
 const refinedAdult=new Image();refinedAdult.crossOrigin='anonymous';
@@ -3460,7 +3470,7 @@ function refreshAccessDialogFields(){
   if(badge){
     badge.classList.toggle('is-local',!isWeb);
     badge.textContent=isWeb
-      ?('已运行于在线固定网址：'+location.origin+location.pathname)
+      ?((['127.0.0.1','localhost','[::1]'].includes(location.hostname)?'已运行于本机预览地址，其他设备无法直接访问 · ':'已运行于在线固定网址 · ')+location.origin+location.pathname)
       :'当前为本地离线文件（托管到 GitHub / Cloudflare Pages 后即可在多设备直接访问）';
   }
   const fixedEl=byId('access-fixed-url');
@@ -4684,7 +4694,7 @@ try{
   if(syncRoom) syncRoom.value=getSavedRoom();
   if(syncAuto){
     const savedAuto=localStorage.getItem(SYNC_AUTO_KEY);
-    syncAuto.checked=savedAuto===null?true:savedAuto==='1';
+    syncAuto.checked=savedAuto==='1';
   }
 }catch(e){}
 function isAutoSyncEnabled(){
