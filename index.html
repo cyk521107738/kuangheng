@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>矿衡 · 智能矿山数字孪生平台</title><meta name="description" content="矿衡 · 交互式岩层剖面、工作面矿压态势、预警复盘与算法回放。所有数据均为仿真示例。"><meta name="theme-color" content="#050e18"><meta name="referrer" content="no-referrer">
+<title>矿衡 · 智能矿山数字孪生平台</title><link rel="preload" as="image" href="assets/ore.png" fetchpriority="high"><meta name="description" content="矿衡 · 交互式岩层剖面、工作面矿压态势、预警复盘与算法回放。所有数据均为仿真示例。"><meta name="theme-color" content="#050e18"><meta name="referrer" content="no-referrer">
 <style>
 :root{
 --void:#071a30;--bg:#0b2542;--bg2:#0e2f52;
@@ -2257,7 +2257,7 @@ const petCanvases=[];const mobilePet=document.createElement('style');mobilePet.t
 // 已安装桌宠的透明动作，内嵌后支持本地直接打开网页。
 const kuanghengClips={"adult":{"idle":"assets/kh-62db6e2a14c8.webm","projector":"assets/kh-1874c88446d0.webm","survey":"assets/kh-62a8b6986d21.webm","stretch":"assets/kh-2f6c7498760b.webm"},"chibi":{"idle":"assets/kh-0bb169425c43.webm","projector":"assets/kh-dc0659138d21.webm","survey":"assets/kh-62926cec4e64.webm","stretch":"assets/kh-e7996c4f4989.webm"}};
 const refinedAdult=new Image();refinedAdult.crossOrigin='anonymous';
-refinedAdult.src='assets/kh-ecacd78b500b.png';
+
 // 白裙分层试片：待机播放，其他动作继续使用现有交互与光幕。
 const adultRigClip='assets/kh-7f4b7f601fd9.webm';
 const clipVideo=document.createElement('video');
@@ -2268,22 +2268,38 @@ clipVideo.playsInline=true;
 clipVideo.preload='auto';
 clipVideo.hidden=true;
 shadow.append(clipVideo);
-let selectedClip='';
+let selectedClip='',clipRequest=0;
+ const clipCache=new Map();
+ function clipUrl(src){
+   if(location.protocol==='file:')return Promise.resolve(src);
+   if(!clipCache.has(src)){
+     const loading=fetch(src,{priority:'high'}).then(r=>{
+       if(!r.ok)throw Error('clip '+r.status);
+       return r.blob();
+     }).then(b=>URL.createObjectURL(b)).catch(()=>{clipCache.delete(src);return src});
+     clipCache.set(src,loading);
+   }
+   return clipCache.get(src);
+ }
 listen(host,'kh-motion',()=>{if(document.documentElement.dataset.motion==='off'){stopIdle();clipVideo.pause()}else{queueIdle();if(selectedClip)clipVideo.play().catch(()=>{})}});
 function syncPetClip(pose,isDock){
   const action=pose.action;
   const key=isDock&&!pose.focus&&!pose.reduced&&(pose.appearance==='adult'?!action:(!mascotDock.classList.contains('is-speaking')&&(!action||['projector','survey','stretch'].includes(action))))?(action||'idle'):'';
   const wanted=key?pose.appearance+'/'+key:'';
   if(wanted!==selectedClip){
-    selectedClip=wanted;
+    selectedClip=wanted;const ticket=++clipRequest;
     clipVideo.dataset.clip=wanted;
     clipVideo.pause();
     if(key){
       clipVideo.loop=key==='idle';
-      clipVideo.src=pose.appearance==='adult'?adultRigClip:kuanghengClips[pose.appearance][key];
+      clipVideo.removeAttribute('src');
       clipVideo.load();
-      const play=clipVideo.play();
-      if(play)play.catch(()=>{});
+      const url=pose.appearance==='adult'?adultRigClip:kuanghengClips[pose.appearance][key];
+      clipUrl(url).then(src=>{
+        if(clipRequest!==ticket||!host.isConnected)return;
+        clipVideo.src=src;
+        if(document.documentElement.dataset.motion!=='off')clipVideo.play().catch(()=>{});
+      });
     }else {clipVideo.removeAttribute('src');clipVideo.load();}
   }
   return Boolean(key&&clipVideo.readyState>=2&&!clipVideo.error);
@@ -2450,6 +2466,10 @@ function setAppearance(value){
     useArtwork();
   }
   appearance=value;
+  if(value==='adult'&&!refinedAdult.hasAttribute('src')){refinedAdult.src='assets/kh-ecacd78b500b.png';
+handReference.src='assets/kh-a277205cfb8d.png';
+adultSheet.src='assets/kh-ea1dc6db151a.png';
+adultActionSheet.src='assets/kh-9f4ddfd8edf2.png';}
   greeting=greetings[value==='adult'?'cool':'sweet'];
   dashboard.dataset.appearance=value;
   byId('pet-appearance').value=value;
@@ -2607,7 +2627,7 @@ function applyReferenceHand(){
   adultFront.layer=canvas;
 }
 handReference.onload=()=>{adultHandReady=true;applyReferenceHand()};
-handReference.src='assets/kh-a277205cfb8d.png';
+
 adultSheet.onload=()=>{
   adultFrontOriginal=clearAdultBackdrop(cutPetFrame(adultFront,adultSheet),509);
   adultFront.layer=adultFrontOriginal;
@@ -2617,7 +2637,7 @@ adultSheet.onload=()=>{
   adultArtReady=true;
   if(appearance==='adult')draftHit(true);
 };
-adultSheet.src='assets/kh-ea1dc6db151a.png';
+
 
 function drawAdultExpression(ctx,pose){
   ctx.save();
@@ -2700,7 +2720,7 @@ adultActionSheet.onload=()=>{
   for(const frame of Object.values(adultActionFrames))frame.layer=createAdultActionFrame(frame);
   adultActionsReady=true;
 };
-adultActionSheet.src='assets/kh-9f4ddfd8edf2.png';
+
 
 function drawAdultPet(ctx,pose,now){
   const action=pose.focus?'focus':pose.action==='tea'?'tea':pose.frame;
